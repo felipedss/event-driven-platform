@@ -1,6 +1,6 @@
 ## ADR-0019: Agentic Routing for AI-Assisted Saga Analysis
 
-**Status:** Proposed
+**Status:** Accepted (implemented; see the [implementation plan](../implementation-plans/0019-ai-saga-analysis-routing-implementation-plan.md))
 
 ## Context
 
@@ -194,7 +194,7 @@ Additional rules:
 | Execution Analysis fails | Unchanged from today: partial result, no classification, no routing. |
 | Failure Classification fails | No routing, no specialized analysis. `routing` and `specializedAnalysis` are `null`, `complete=false`. The workflow does **not** fall back to status-only routing, so a degraded classification cannot quietly look like a routed analysis. |
 | No specific rule matches | Route GENERAL, rule `FALLBACK_GENERAL`. This is a normal outcome, not a failure. |
-| Router throws (a bug) | Caught by the workflow's existing `catch (Exception)` guard and logged at error. No specialized analysis, `complete=false`. |
+| Router throws (a bug) | Caught by a dedicated `catch (Exception)` guard around the routing call in `SagaAnalysisPromptChain` (the chain has per-step guards, not one workflow-level guard) and logged at error. No specialized analysis, `routing=null`, `complete=false`. |
 | Specialized stage fails | The Execution Analysis, Failure Classification and `RoutingDecision` outputs are kept, `specializedAnalysis` is `null`, `complete=false`. **No second LLM call:** no retry and no fallback to General. Exactly one specialized stage is attempted per analysis. |
 
 ---
@@ -372,7 +372,7 @@ Same conventions as the existing `ai` tests: JUnit 5, Mockito, AssertJ, and a mo
 
 ```text
 Prompt Chaining (ADR-0018, implemented: 2 of 4 stages)
-  → Routing (this ADR, proposed)
+  → Routing (this ADR, implemented)
   → Tool Use (future: read-only evidence retrieval per route)
   → Evaluator / Reflection (future)
 ```
@@ -384,7 +384,7 @@ Prompt Chaining (ADR-0018, implemented: 2 of 4 stages)
 
 ---
 
-## Implementation outline (to become a separate implementation plan)
+## Implementation outline (detailed in the [implementation plan](../implementation-plans/0019-ai-saga-analysis-routing-implementation-plan.md))
 
 1. `ai/workflow/routing/`: `AnalysisRoute`, `RoutingRule`, `RoutingInput`, `RoutingDecision`, `SagaAnalysisRouter` and `SagaAnalysisRouterTest`. Pure code, built and tested first.
 2. `ai/workflow/routing/analysis/`: `EvidenceField`, `SpecializedAnalysisInput`, `SpecializedAnalysisOutput` (with `JSON_SCHEMA` via `JsonSchemaSupport`), then the four stages with their tests. Add the four `StageName` values.
